@@ -9,7 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.41",
+    "@ai-sdk/react": "^3.0.118",
+    "@ai-sdk/ui-utils": "^1.2.11",
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "ai": "^6.0.116",
+    "framer-motion": "^12.37.0",
+    "lucide-react": "^0.577.0",
     "next": "16.1.6",
+    "ollama": "^0.6.3",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
