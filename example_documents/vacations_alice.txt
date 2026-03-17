@@ -1,0 +1,11 @@
+# Employee Profile: Alice
+
+**Department:** Engineering
+**Hire Date:** 2023-01-15
+
+## Vacation Usage History (Current Year)
+- Ski Trip (January): 5 days used
+- Family Visit (April): 3 days used
+- Summer Holiday (August): 10 days used
+
+**Total Vacation Days Used:** 18 days

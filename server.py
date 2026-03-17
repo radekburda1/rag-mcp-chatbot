@@ -97,5 +97,27 @@ def retrieve_context(query: str) -> str:
     except Exception as e:
         return f"Error retrieving context: {str(e)}"
 
+@mcp.tool()
+def get_total_vacation_days(employee_id: str) -> str:
+    """Mock tool that fetches external dynamic information about an employee's total allowed vacation days.
+    
+    Args:
+        employee_id: The ID or Name of the employee.
+        
+    Returns:
+        The total number of vacation days they have per year.
+    """
+    # Mock data lookup
+    mock_db = {
+        "alice": 25,
+        "bob": 20,
+        "charlie": 30
+    }
+    
+    emp_key = employee_id.lower().strip()
+    total_days = mock_db.get(emp_key, 25) # Default 25
+    
+    return f"Employee {employee_id} has a total of {total_days} vacation days available per year."
+
 if __name__ == "__main__":
     mcp.run()
