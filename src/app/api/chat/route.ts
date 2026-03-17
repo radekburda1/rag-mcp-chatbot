@@ -57,10 +57,24 @@ export async function POST(req: Request) {
              required: ["query"]
           }
         }
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'get_total_vacation_days',
+          description: "Mock tool that fetches external dynamic information about an employee's total allowed vacation days.",
+          parameters: {
+             type: "object",
+             properties: {
+                employee_id: { type: "string", description: "The ID or Name of the employee." }
+             },
+             required: ["employee_id"]
+          }
+        }
       }
     ];
 
-    const systemInstruction = `You are a helpful AI assistant connected to a document retrieval system. 
+    const systemInstruction = `You are a helpful AI assistant connected to a document retrieval system and HR database.
     If the user uploads a document, you will get a message with the absolute file path. You MUST immediately call the load_document tool with that exact path.
     Always use the retrieve_context tool to search for context when the user asks questions about the loaded document.
     Ensure you synthesize the context provided into a clear, concise answer.`;
