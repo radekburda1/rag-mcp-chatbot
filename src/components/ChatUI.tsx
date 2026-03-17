@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, Upload, FileText, Bot, User, CheckCircle2, Loader2, File } from "lucide-react";
+import { Send, Upload, FileText, Bot, User, CheckCircle2, Loader2, File, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 type Message = { id: string; role: "user" | "assistant" | "system"; content: string };
@@ -65,6 +65,15 @@ export default function ChatUI() {
 
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value);
+
+  const removeFile = (filePathToRemove: string) => {
+    setUploadedFiles(prev => prev.filter(f => f.filePath !== filePathToRemove));
+    setNotifiedFiles(prev => {
+      const next = new Set(prev);
+      next.delete(filePathToRemove);
+      return next;
+    });
+  };
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -225,6 +234,27 @@ export default function ChatUI() {
 
       {/* Input Area */}
       <div className="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+        
+        {/* Uploaded Files Chips */}
+        {uploadedFiles.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-3 max-w-3xl mx-auto px-1">
+            {uploadedFiles.map(f => (
+              <div key={f.filePath} className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-full text-xs font-medium border border-blue-200 dark:border-blue-800/30">
+                <File size={14} className="opacity-70" />
+                <span className="truncate max-w-[200px]" title={f.name}>{f.name}</span>
+                <button 
+                  onClick={() => removeFile(f.filePath)} 
+                  className="p-0.5 hover:bg-blue-200 dark:hover:bg-blue-800/50 rounded-full text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-200 transition-colors"
+                  type="button"
+                  title="Remove from context"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         <form
           onSubmit={onSubmit}
           className="relative flex items-center max-w-3xl mx-auto"
