@@ -1,0 +1,11 @@
+[project]
+name = "mcp-backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "chromadb>=1.5.5",
+    "mcp>=1.26.0",
+    "pypdf>=6.9.0",
+]
