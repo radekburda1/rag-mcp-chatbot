@@ -39,7 +39,15 @@ ollama pull llama3.2
 make ollama
 ```
 
-### 3. Start the Frontend (opens on http://localhost:3000)
+### 3. Start the MCP Backend
+
+> This installs the Python virtual environment and starts the FastMCP server. Keep this running in a separate terminal.
+
+```bash
+make backend
+```
+
+### 4. Start the Frontend (opens on http://localhost:3000)
 
 > This also wipes any leftover ChromaDB data, so you always start clean.
 
@@ -47,14 +55,13 @@ make ollama
 make frontend
 ```
 
-That's it. The MCP backend is launched automatically by the frontend on each chat request — no separate backend process needed.
-
 ---
 
 ## All Make Targets
 
 ```
 make frontend     Start the Next.js dev server (auto-cleans ChromaDB first)
+make backend      Set up Python venv and start the FastMCP backend server
 make ollama       Start Ollama with llama3.2
 make logs         Tail the MCP server log in real time
 make clean        Remove build artifacts, uploads, and ChromaDB
