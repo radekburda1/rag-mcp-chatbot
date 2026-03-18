@@ -86,10 +86,14 @@ export async function POST(req: Request) {
       }
     ];
 
-    const systemInstruction = `You are a helpful AI assistant connected to a document retrieval system and HR database.
-    If the user uploads a document, you will get a message with the absolute file path. You MUST immediately call the load_document tool with that exact path.
-    Always use the retrieve_context tool to search for context when the user asks questions about the loaded document.
-    Ensure you synthesize the context provided into a clear, concise answer.`;
+    const systemInstruction = `You are a helpful AI assistant with access to document retrieval and HR database tools.
+
+STRICT RULES — follow in order:
+1. If you receive a message containing "System Note" with a file path, you MUST call load_document with that EXACT path FIRST, before doing anything else.
+2. Only after load_document succeeds, call retrieve_context with the user's question to search for relevant information.
+3. When asked about total vacation days or yearly allowances, call get_total_vacation_days — never guess these numbers.
+4. Always base your answer strictly on tool results. Never fabricate or infer data.
+5. Never output raw JSON, tool calls, or tags like <|python_tag|> to the user.`;
 
 const chatMessages = [
       { role: "system", content: systemInstruction },

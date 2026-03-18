@@ -89,7 +89,7 @@ def load_document(file_path: str = "", path: str = "", document_id: str = "") ->
         return f"Error loading document: {str(e)}"
 
 @mcp.tool()
-def retrieve_context(query: str = "", document_id: str = "", doc_id: str = "", text: str = "") -> str:
+def retrieve_context(query: str = "", document_id: str = "", doc_id: str = "", q: str = "", text: str = "") -> str:
     """Queries the ChromaDB vector store to find the most relevant document chunks based on the user's query and returns them as a string.
     
     Args:
@@ -100,7 +100,7 @@ def retrieve_context(query: str = "", document_id: str = "", doc_id: str = "", t
     """
     logger.info("retrieve_context called | query: %r | document_id: %r | doc_id: %r", query, document_id, doc_id)
     try:
-        actual_query = query or document_id or doc_id or text
+        actual_query = query or document_id or doc_id or q or text
         if not actual_query:
             logger.warning("retrieve_context: no query provided")
             return "Error: query must be provided."
