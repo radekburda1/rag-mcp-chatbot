@@ -11,6 +11,7 @@ frontend/chroma_db
 mcp_backend/.venv
 mcp_backend/chroma_db
 mcp_backend/__pycache__
+mcp_backend/mcp_server.log
 
 # Temp
 tmp/

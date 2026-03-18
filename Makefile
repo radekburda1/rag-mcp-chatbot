@@ -34,6 +34,11 @@ ollama:
 backend: mcp_backend/.venv
 	cd mcp_backend && .venv/bin/python server.py
 
+# Watch MCP server logs in real time
+logs:
+	@test -f mcp_backend/mcp_server.log || (echo "No log file yet — start the backend first." && exit 1)
+	tail -f mcp_backend/mcp_server.log
+
 # Run the Next.js Frontend Client
 frontend: frontend/node_modules
 	cd frontend && npm run dev

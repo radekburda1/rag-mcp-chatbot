@@ -1,7 +1,21 @@
 import os
+import logging
 import chromadb
 from mcp.server.fastmcp import FastMCP
 from pypdf import PdfReader
+
+# --- Logging Setup ---
+# NOTE: MCP uses stdout for protocol messages, so we log to stderr + file.
+log_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp_server.log")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[
+        logging.StreamHandler(stream=__import__('sys').stderr),
+        logging.FileHandler(log_path, encoding="utf-8"),
+    ],
+)
+logger = logging.getLogger("mcp_server")
 
 # Initialize FastMCP Server
 mcp = FastMCP("rag-demo-server")
@@ -31,11 +45,13 @@ def load_document(file_path: str = "", path: str = "", document_id: str = "") ->
         Status message about the loaded document.
     """
     actual_path = file_path or path or document_id
+    logger.info("load_document called | resolved path: %s", actual_path)
     if not actual_path:
+        logger.warning("load_document: no file_path provided")
         return "Error: file_path must be provided."
         
     if not os.path.exists(actual_path):
-        return f"Error: File not found at {actual_path}"
+        logger.error("load_document: file not found at %s", actual_path)
         
     try:
         text = ""
@@ -65,9 +81,11 @@ def load_document(file_path: str = "", path: str = "", document_id: str = "") ->
             ids=ids
         )
         
+        logger.info("load_document: ingested %d chunks from %s", len(chunks), os.path.basename(actual_path))
         return f"Successfully loaded and chunked {os.path.basename(actual_path)} into {len(chunks)} chunks."
         
     except Exception as e:
+        logger.exception("load_document: error processing %s", actual_path)
         return f"Error loading document: {str(e)}"
 
 @mcp.tool()
@@ -80,9 +98,11 @@ def retrieve_context(query: str = "", document_id: str = "", doc_id: str = "", t
     Returns:
         A string containing the most relevant text chunks found in the connected documents.
     """
+    logger.info("retrieve_context called | query: %r | document_id: %r | doc_id: %r", query, document_id, doc_id)
     try:
         actual_query = query or document_id or doc_id or text
         if not actual_query:
+            logger.warning("retrieve_context: no query provided")
             return "Error: query must be provided."
             
         results = collection.query(
@@ -91,6 +111,7 @@ def retrieve_context(query: str = "", document_id: str = "", doc_id: str = "", t
         )
         
         if not results['documents'] or not results['documents'][0]:
+            logger.info("retrieve_context: no results found for query: %r", actual_query)
             return "No relevant context found."
             
         # Format the results into a single string
@@ -100,9 +121,11 @@ def retrieve_context(query: str = "", document_id: str = "", doc_id: str = "", t
             source = metadata.get('source', 'Unknown source')
             context += f"--- Source: {source} ---\n{doc}\n\n"
             
+        logger.info("retrieve_context: returning %d chunks", len(results['documents'][0]))
         return context
         
     except Exception as e:
+        logger.exception("retrieve_context: error during query")
         return f"Error retrieving context: {str(e)}"
 
 @mcp.tool()
@@ -115,6 +138,7 @@ def get_total_vacation_days(employee_id: str = "", name: str = "", id: str = "")
     Returns:
         The total number of vacation days they have per year.
     """
+    logger.info("get_total_vacation_days called | employee_id: %r", employee_id or name or id)
     actual_id = employee_id or name or id
     if not actual_id:
          return "Error: employee_id must be provided."
@@ -128,6 +152,7 @@ def get_total_vacation_days(employee_id: str = "", name: str = "", id: str = "")
     
     emp_key = actual_id.lower().strip()
     total_days = mock_db.get(emp_key, 25) # Default 25
+    logger.info("get_total_vacation_days: %s -> %d days", actual_id, total_days)
     
     return f"Employee {actual_id} has a total of {total_days} vacation days available per year."
 
@@ -141,40 +166,38 @@ def clear_context() -> str:
     Returns:
         Status message confirming the context has been cleared.
     """
-    global collection, chroma_client
+    logger.info("clear_context called")
+    global collection
     try:
-        # Define paths
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        chroma_dir = os.path.abspath("./chroma_db")  # Wherever it was created
-        uploads_dir = os.path.join(base_dir, "frontend", "uploads")
-        
-        # Try to explicitly delete the collection first
+        # --- Reset the vector store ---
+        # Delete and recreate the collection via the SAME client.
+        # DO NOT delete the chroma_db directory: the existing client holds open
+        # SQLite file handles, so rmtree + new PersistentClient causes a
+        # "readonly database" error (SQLite lock not released in time).
         try:
             chroma_client.delete_collection(name="documents")
-        except Exception:
-            pass
-            
-        # Delete chroma_db directory
-        if os.path.exists(chroma_dir):
-            try:
-                shutil.rmtree(chroma_dir)
-            except Exception as e:
-                print(f"Warning: Could not fully delete chroma_db: {e}")
-                
-        # Delete frontend uploads directory
+            logger.info("clear_context: ChromaDB collection deleted")
+        except Exception as e:
+            logger.warning("clear_context: could not delete collection (may not exist): %s", e)
+
+        collection = chroma_client.get_or_create_collection(name="documents")
+        logger.info("clear_context: ChromaDB collection recreated")
+
+        # --- Wipe the uploads directory ---
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        uploads_dir = os.path.join(base_dir, "frontend", "uploads")
         if os.path.exists(uploads_dir):
             try:
                 shutil.rmtree(uploads_dir)
                 os.makedirs(uploads_dir, exist_ok=True)
+                logger.info("clear_context: uploads folder cleared")
             except Exception as e:
-                print(f"Warning: Could not fully clear uploads: {e}")
-                
-        # Re-initialize ChromaDB client and collection
-        chroma_client = chromadb.PersistentClient(path="./chroma_db")
-        collection = chroma_client.get_or_create_collection(name="documents")
-        
+                logger.warning("clear_context: could not clear uploads: %s", e)
+
+        logger.info("clear_context: context cleared successfully")
         return "Context successfully cleared, vector store reset, and uploads folder emptied."
     except Exception as e:
+        logger.exception("clear_context: error during context clear")
         return f"Error clearing context: {str(e)}"
 
 if __name__ == "__main__":
