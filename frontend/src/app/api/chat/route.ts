@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     Always use the retrieve_context tool to search for context when the user asks questions about the loaded document.
     Ensure you synthesize the context provided into a clear, concise answer.`;
 
-    const chatMessages = [
+const chatMessages = [
       { role: "system", content: systemInstruction },
       ...messages
     ];
@@ -173,12 +173,31 @@ export async function POST(req: Request) {
     // Strip any lingering tool tags / raw JSON from the final content before
     // sending it to the user.
     const rawContent = currentMessage!.content ?? "";
-    const cleanContent = rawContent
+    let cleanContent = rawContent
       .replace(/<\|python_tag\|>[\s\S]*?(?:<\|eom_id\|>|$)/g, "")
       .replace(/^\s*\{"name"\s*:[\s\S]*\}\s*$/g, "")
       .trim();
 
-    return new Response(cleanContent || "I've processed that. What would you like to know?", {
+    // If the model finished tool calls but produced no text, do one final
+    // synthesis call WITHOUT tools to force it to summarise the results.
+    if (!cleanContent) {
+      console.log("Empty content after tool loop — forcing synthesis round.");
+      const synthResponse = await ollama.chat({
+        model: 'llama3.2',
+        messages: [
+          ...chatMessages,
+          {
+            role: "user",
+            content: "Based on the information retrieved above, please answer the user's question in a clear and concise way."
+          }
+        ],
+        stream: false,
+        // No tools — force a plain text answer
+      });
+      cleanContent = (synthResponse.message.content ?? "").trim();
+    }
+
+    return new Response(cleanContent || "Sorry, I could not generate a response. Please try again.", {
         headers: { "Content-Type": "text/plain" }
     });
 

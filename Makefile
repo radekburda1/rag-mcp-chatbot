@@ -1,4 +1,4 @@
-.PHONY: ollama backend frontend list help clean clean-all
+.PHONY: ollama backend frontend logs list help clean clean-chroma clean-all
 
 # Default target
 help: list
@@ -39,8 +39,15 @@ logs:
 	@test -f mcp_backend/mcp_server.log || (echo "No log file yet — start the backend first." && exit 1)
 	tail -f mcp_backend/mcp_server.log
 
-# Run the Next.js Frontend Client
-frontend: frontend/node_modules
+# Clean ChromaDB vector store (runs automatically before frontend)
+clean-chroma:
+	@echo "Clearing ChromaDB vector store..."
+	@rm -rf frontend/chroma_db mcp_backend/chroma_db frontend/uploads
+	@mkdir -p frontend/uploads
+	@echo "Done."
+
+# Run the Next.js Frontend Client (always starts with a clean vector store)
+frontend: clean-chroma frontend/node_modules
 	cd frontend && npm run dev
 
 # Cleanup generated files and caches
