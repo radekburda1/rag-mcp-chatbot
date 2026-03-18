@@ -54,6 +54,7 @@ frontend: clean-chroma frontend/node_modules
 clean:
 	rm -rf frontend/.next
 	rm -rf frontend/uploads
+	rm -rf frontend/chroma_db
 	rm -rf mcp_backend/chroma_db
 
 # Deep cleanup including dependencies
