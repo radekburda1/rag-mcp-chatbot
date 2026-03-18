@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, Upload, FileText, Bot, User, CheckCircle2, Loader2, File, X } from "lucide-react";
+import { Send, Upload, FileText, Bot, User, CheckCircle2, Loader2, File, X, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 type Message = { id: string; role: "user" | "assistant" | "system"; content: string };
@@ -75,6 +75,23 @@ export default function ChatUI() {
     });
   };
 
+  const handleReset = async () => {
+    if (!confirm("Are you sure you want to reset the entire context? This will clear all messages and the vector store.")) return;
+    
+    setIsLoading(true);
+    try {
+      await fetch("/api/reset", { method: "POST" });
+      setMessages([]);
+      setUploadedFiles([]);
+      setNotifiedFiles(new Set());
+    } catch (error) {
+      console.error("Reset failed", error);
+      alert("Failed to reset context.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || uploadedFiles.length === 0 || isLoading) return;
@@ -130,31 +147,43 @@ export default function ChatUI() {
           </div>
         </div>
 
-        {/* File Upload Area */}
-        <div className="relative">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            accept=".pdf,.txt"
-            className="hidden"
-          />
+        {/* Actions Area */}
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors disabled:opacity-50"
+            onClick={handleReset}
+            disabled={isLoading}
+            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors disabled:opacity-50"
+            title="Clear all messages and vector store"
           >
-            {isUploading ? (
-              <Loader2 size={16} className="animate-spin text-blue-500" />
-            ) : uploadStatus === "success" ? (
-              <CheckCircle2 size={16} className="text-emerald-500" />
-            ) : (
-              <Upload size={16} />
-            )}
-            <span className="hidden sm:inline">
-              {isUploading ? "Uploading..." : uploadedFiles.length > 0 ? `${uploadedFiles.length} file(s) ready` : "Upload Document"}
-            </span>
+            <RotateCcw size={16} />
+            <span className="hidden md:inline">Reset Context</span>
           </button>
+
+          <div className="relative">
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept=".pdf,.txt"
+              className="hidden"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors disabled:opacity-50"
+            >
+              {isUploading ? (
+                <Loader2 size={16} className="animate-spin text-blue-500" />
+              ) : uploadStatus === "success" ? (
+                <CheckCircle2 size={16} className="text-emerald-500" />
+              ) : (
+                <Upload size={16} />
+              )}
+              <span className="hidden sm:inline">
+                {isUploading ? "Uploading..." : uploadedFiles.length > 0 ? `${uploadedFiles.length} file(s) ready` : "Upload Document"}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 

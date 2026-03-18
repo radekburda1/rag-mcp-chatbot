@@ -71,6 +71,18 @@ export async function POST(req: Request) {
              required: ["employee_id"]
           }
         }
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'clear_context',
+          description: "Completely wipes the chat memory and the document vector store. Use this if the user wants to start over.",
+          parameters: {
+             type: "object",
+             properties: {},
+             required: []
+          }
+        }
       }
     ];
 
@@ -97,6 +109,35 @@ export async function POST(req: Request) {
       });
 
       currentMessage = response.message;
+
+      // --- FALLBACK PARSER ---
+      // Some Llama models emit tool calls as raw <|python_tag|> text instead of
+      // structured function calls. Detect and parse them here so they are never
+      // shown to the user.
+      if ((!currentMessage.tool_calls || currentMessage.tool_calls.length === 0) && currentMessage.content) {
+        const pythonTagMatch = currentMessage.content.match(/<\|python_tag\|>\s*(\{[\s\S]*?\})\s*(?:<\|eom_id\|>|$)/);
+        const rawJsonMatch = !pythonTagMatch && currentMessage.content.match(/^\s*(\{"name"\s*:[\s\S]*?\})\s*$/);
+        const bestMatch = pythonTagMatch || rawJsonMatch;
+
+        if (bestMatch) {
+          try {
+            const parsed = JSON.parse(bestMatch[1].trim());
+            if (parsed.name) {
+              console.log("Fallback: detected raw tool call for", parsed.name);
+              // Normalise between {"parameters": …} and {"arguments": …}
+              const args = parsed.parameters ?? parsed.arguments ?? {};
+              currentMessage = {
+                ...currentMessage,
+                content: "",
+                tool_calls: [{ function: { name: parsed.name, arguments: args } }],
+              } as any;
+            }
+          } catch (e) {
+            console.error("Fallback tool call parse failed:", e);
+          }
+        }
+      }
+
       chatMessages.push(currentMessage);
 
       if (!currentMessage.tool_calls || currentMessage.tool_calls.length === 0) {
@@ -113,6 +154,7 @@ export async function POST(req: Request) {
             arguments: toolCall.function.arguments
           });
           toolResponse = ((result as any).content[0] as any).text || "Success";
+          console.log("Tool response: ", toolResponse);
         } catch (e: any) {
              console.error(`Tool error (${toolCall.function.name}):`, e);
              toolResponse = `Error executing tool: ${e.message}`;
@@ -128,7 +170,15 @@ export async function POST(req: Request) {
       toolCallRound++;
     }
 
-    return new Response(currentMessage!.content, {
+    // Strip any lingering tool tags / raw JSON from the final content before
+    // sending it to the user.
+    const rawContent = currentMessage!.content ?? "";
+    const cleanContent = rawContent
+      .replace(/<\|python_tag\|>[\s\S]*?(?:<\|eom_id\|>|$)/g, "")
+      .replace(/^\s*\{"name"\s*:[\s\S]*\}\s*$/g, "")
+      .trim();
+
+    return new Response(cleanContent || "I've processed that. What would you like to know?", {
         headers: { "Content-Type": "text/plain" }
     });
 
