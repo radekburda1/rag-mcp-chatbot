@@ -1,33 +1,14 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { join } from 'path';
 import ollama from 'ollama';
-
-async function getMcpClient() {
-  const customPythonPath = "/Users/burdas/dev/mcp_demo/mcp_backend/.venv/bin/python";
-  const serverPath = join(process.cwd(), "..", "mcp_backend", "server.py");
-
-  const transport = new StdioClientTransport({
-    command: customPythonPath,
-    args: [serverPath],
-  });
-
-  const client = new Client(
-    { name: "nextjs-client", version: "1.0.0" },
-    { capabilities: {} }
-  );
-
-  await client.connect(transport);
-  return client;
-}
+import { getMcpClient } from '@/lib/mcpClient';
 
 export async function POST(req: Request) {
   const { messages } = await req.json();
 
-  let mcpClient: Client | null = null;
+  let mcpClient = null;
   
   try {
-    mcpClient = await getMcpClient();
+    mcpClient = await getMcpClient('nextjs-client');
 
     const apiTools: any[] = [
       {
@@ -92,8 +73,7 @@ STRICT RULES — follow in order:
 1. If you receive a message containing "System Note" with a file path, you MUST call load_document with that EXACT path FIRST, before doing anything else.
 2. Only after load_document succeeds, call retrieve_context with the user's question to search for relevant information.
 3. When asked about total vacation days or yearly allowances, call get_total_vacation_days — never guess these numbers.
-4. Always base your answer strictly on tool results. Never fabricate or infer data.
-5. Never output raw JSON, tool calls, or tags like <|python_tag|> to the user.`;
+4. Never output raw JSON, tool calls, or tags like <|python_tag|> to the user.`;
 
 const chatMessages = [
       { role: "system", content: systemInstruction },

@@ -89,6 +89,7 @@ export default function ChatUI() {
       alert("Failed to reset context.");
     } finally {
       setIsLoading(false);
+      window.location.reload();
     }
   };
 

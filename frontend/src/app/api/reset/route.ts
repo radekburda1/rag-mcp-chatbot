@@ -1,29 +1,9 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { join } from 'path';
 import { NextResponse } from 'next/server';
-
-async function getMcpClient() {
-  const customPythonPath = "/Users/burdas/dev/mcp_demo/mcp_backend/.venv/bin/python";
-  const serverPath = join(process.cwd(), "..", "mcp_backend", "server.py");
-
-  const transport = new StdioClientTransport({
-    command: customPythonPath,
-    args: [serverPath],
-  });
-
-  const client = new Client(
-    { name: "nextjs-reset-client", version: "1.0.0" },
-    { capabilities: {} }
-  );
-
-  await client.connect(transport);
-  return client;
-}
+import { getMcpClient } from '@/lib/mcpClient';
 
 export async function POST() {
   try {
-    const mcpClient = await getMcpClient();
+    const mcpClient = await getMcpClient('nextjs-reset-client');
     await mcpClient.callTool({
       name: "clear_context",
       arguments: {}
